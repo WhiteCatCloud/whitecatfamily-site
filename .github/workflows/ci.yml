@@ -33,3 +33,5 @@ jobs:
         run: npm run check:markers
       - name: Permanent URLs (enforced — Phase 5)
         run: npm run check:permanent
+      - name: App link routing (/app sends each visitor to the right app)
+        run: npm run test:app-link

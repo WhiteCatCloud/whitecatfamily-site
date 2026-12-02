@@ -11,7 +11,8 @@
     "check:permanent": "bash scripts/check-permanent-urls.sh",
     "check": "npm run check:forbidden && npm run check:markers && npm run check:permanent && npm run check:partials",
     "smoke:geo": "bash scripts/smoke-geo.sh",
-    "test": "npm run check",
+    "test": "npm run check && npm run test:app-link",
+    "test:app-link": "node --test scripts/test-app-link.mjs",
     "check:partials": "bash scripts/check-partials-synced.sh"
   },
   "devDependencies": {
