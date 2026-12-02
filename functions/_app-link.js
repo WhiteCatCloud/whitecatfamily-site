@@ -57,7 +57,7 @@ export function previewCardHtml(origin) {
 <meta property="og:title" content="WhiteCat: Parental Controls · Get the app">
 <meta property="og:description" content="Screen time rules your kids can't skip. Get the WhiteCat app for your phone.">
 <meta property="og:url" content="${origin}/app">
-<meta property="og:image" content="${origin}/assets/img/og-image.png">
+<meta property="og:image" content="${origin}/assets/img/og-app.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta name="twitter:card" content="summary_large_image">

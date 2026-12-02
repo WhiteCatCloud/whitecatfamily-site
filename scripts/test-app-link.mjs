@@ -2,6 +2,7 @@
 // Run: npm run test:app-link
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
 
 import { appLinkTarget } from '../functions/_app-link.js';
 import * as app from '../functions/app.js';
@@ -117,8 +118,12 @@ test('GET /app gives a preview robot a page with our card instead of a redirect'
   assert.match(html, /<meta property="og:description" content="[^"]+">/);
   assert.ok(html.includes('<meta property="og:url" content="https://whitecatfamily.com/app">'));
   assert.ok(
-    html.includes('<meta property="og:image" content="https://whitecatfamily.com/assets/img/og-image.png">'),
+    html.includes('<meta property="og:image" content="https://whitecatfamily.com/assets/img/og-app.png">'),
   );
+});
+
+test('the card picture is a file the site really serves', () => {
+  assert.ok(existsSync(new URL('../public/assets/img/og-app.png', import.meta.url)));
 });
 
 test('the card points at the site it was asked on, so the canary site previews itself', async () => {
@@ -129,7 +134,7 @@ test('the card points at the site it was asked on, so the canary site previews i
   });
   const html = await res.text();
   assert.ok(html.includes('content="https://canary.whitecatfamily.com/app"'));
-  assert.ok(html.includes('content="https://canary.whitecatfamily.com/assets/img/og-image.png"'));
+  assert.ok(html.includes('content="https://canary.whitecatfamily.com/assets/img/og-app.png"'));
 });
 
 test('HEAD /app answers like GET, so link checkers do not see a dead link', async () => {
