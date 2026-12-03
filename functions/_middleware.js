@@ -9,6 +9,7 @@
 // degrades to raw HTML (markers are invisible comments).
 
 import { loadPartials } from './_partials.js';
+import { isSkanPath, handleSkadnetwork } from './_skadnetwork.js';
 //
 // Rollout: launched 2026-06-10 — enabled by default everywhere. Set
 // EU_LAUNCH_ENABLED=false in the Pages env to kill-switch back to
@@ -374,6 +375,12 @@ function homeFor(locale) {
 export async function onRequest(context) {
   const { request, next, env } = context;
   const url = new URL(request.url);
+
+  // Apple's SKAdNetwork install reports (POST, JSON). Before everything else:
+  // the path ends in '/', so the page code below would treat it as a page.
+  if (request.method === 'POST' && isSkanPath(url.pathname)) {
+    return handleSkadnetwork(context);
+  }
 
   // Launched: enabled by default. EU_LAUNCH_ENABLED=false is the kill switch;
   // preview hosts and ?eu=1 stay enabled even then for testing.
