@@ -7,13 +7,14 @@
 // the router app, WhiteCat: Parental Controls. Their App Store countries never
 // overlap, so a store link for the wrong country is a "page not found".
 
-// LAUNCH DAY: flip to true once WhiteCat Parental Control is on sale. Until
-// then its store page does not exist, so those countries get the US homepage.
-export const US_APP_LIVE = false;
+// WhiteCat Parental Control is on sale since 2026-12-10. Set to false only if
+// its store page goes away: those countries then get the US homepage.
+export const US_APP_LIVE = true;
 
 // Add a country here on the day its App Store listing moves from the EU app to
-// the US app (Norway and Switzerland are planned), never earlier.
-const US_APP_COUNTRIES = new Set(['US', 'CA', 'MX']);
+// the US app, never earlier. Norway and Switzerland moved on 2026-12-10:
+// outside the EU Apple gives no real app IDs, so the EU app is not sold there.
+const US_APP_COUNTRIES = new Set(['US', 'CA', 'MX', 'NO', 'CH']);
 
 const EU_APP_URL = 'https://apps.apple.com/app/id6754770126';
 const US_APP_URL = 'https://apps.apple.com/app/id6834835936';

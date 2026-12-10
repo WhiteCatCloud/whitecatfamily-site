@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 
-import { appLinkTarget } from '../functions/_app-link.js';
+import { appLinkTarget, US_APP_LIVE } from '../functions/_app-link.js';
 import * as app from '../functions/app.js';
 
 const { onRequestGet, onRequestHead } = app;
@@ -65,7 +65,17 @@ const ROUTES = [
   ['a Mac in the US gets the US homepage before the launch', MAC, 'US', false, US_HOME],
   ['a visitor with no known country gets the EU app', MAC, '', false, EU_APP],
   ['a lower-case country code still counts as the US', IPHONE, 'us', true, US_APP],
+  // Norway and Switzerland moved to the US app on 2026-12-10: outside the EU
+  // Apple gives no real app IDs, so the EU app is not sold there.
+  ['iPhone in Norway gets the US app', IPHONE, 'NO', true, US_APP],
+  ['iPad in Switzerland gets the US app', IPAD, 'CH', true, US_APP],
+  ['a Mac in Switzerland gets the US app page', MAC, 'CH', true, US_APP],
+  ['Android in Norway still gets Google Play', ANDROID, 'NO', true, PLAY],
 ];
+
+test('the US app is live (on sale since 2026-12-10)', () => {
+  assert.equal(US_APP_LIVE, true);
+});
 
 for (const [what, userAgent, country, usAppLive, want] of ROUTES) {
   test(what, () => {
