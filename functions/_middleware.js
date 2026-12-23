@@ -10,6 +10,7 @@
 
 import { loadPartials } from './_partials.js';
 import { isSkanPath, handleSkadnetwork } from './_skadnetwork.js';
+import { US_APP_LIVE, withAppBanner, withStoreCountry } from './_app-link.js';
 //
 // Rollout: launched 2026-06-10 — enabled by default everywhere. Set
 // EU_LAUNCH_ENABLED=false in the Pages env to kill-switch back to
@@ -535,6 +536,10 @@ export async function onRequest(context) {
       hreflangLines += `\n        <link rel="alternate" hreflang="x-default" href="${makeAbsolute(host, allUrls['en-US'])}">`;
     }
     html = html.replaceAll('<!-- HREFLANG -->', hreflangLines);
+
+    // App Store buttons that work on a computer too, and Safari's app banner
+    html = withStoreCountry(html, { userAgent: request.headers.get('user-agent'), country });
+    html = withAppBanner(html, { pathname: url.pathname, country, usAppLive: US_APP_LIVE });
 
     return new Response(html, {
       status: upstream.status,

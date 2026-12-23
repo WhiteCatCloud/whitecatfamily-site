@@ -6,6 +6,7 @@ import { existsSync } from 'node:fs';
 
 import { appLinkTarget, US_APP_LIVE } from '../functions/_app-link.js';
 import * as app from '../functions/app.js';
+import { onRequest } from '../functions/_middleware.js';
 
 const { onRequestGet, onRequestHead } = app;
 
@@ -13,6 +14,10 @@ const EU_APP = 'https://apps.apple.com/app/id6754770126';
 const US_APP = 'https://apps.apple.com/app/id6834835936';
 const PLAY = 'https://play.google.com/store/apps/details?id=com.whitecatcloud.app';
 const US_HOME = '/';
+// The App Store page of one country, for computers: without a country Apple
+// answers a computer from the US store, where the EU app is a "page not found".
+const euAppIn = (cc) => `https://apps.apple.com/${cc}/app/id6754770126`;
+const usAppIn = (cc) => `https://apps.apple.com/${cc}/app/id6834835936`;
 
 const IPHONE =
   'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1';
@@ -59,17 +64,22 @@ const ROUTES = [
   ['iPhone in Canada gets the US homepage before the launch', IPHONE, 'CA', false, US_HOME],
   ['Android in Germany gets Google Play', ANDROID, 'DE', false, PLAY],
   ['Android in the US gets Google Play', ANDROID, 'US', true, PLAY],
-  ['a Mac in Germany gets the EU app page, not the website', MAC, 'DE', false, EU_APP],
-  ['a Windows PC in France gets the EU app page', WINDOWS, 'FR', true, EU_APP],
-  ['a Mac in the US gets the US app page once it is live', MAC, 'US', true, US_APP],
+  ['a Mac in Germany gets the German page of the EU app, not the website', MAC, 'DE', false, euAppIn('de')],
+  ['a Windows PC in France gets the French page of the EU app', WINDOWS, 'FR', true, euAppIn('fr')],
+  ['a Mac in the US gets the US app page once it is live', MAC, 'US', true, usAppIn('us')],
   ['a Mac in the US gets the US homepage before the launch', MAC, 'US', false, US_HOME],
-  ['a visitor with no known country gets the EU app', MAC, '', false, EU_APP],
+  ['a Mac with no known country gets a page that exists (Ireland, English)', MAC, '', false, euAppIn('ie')],
+  ['a Mac in the UK, where neither app is sold, gets a page that exists', MAC, 'GB', true, euAppIn('ie')],
+  ['an iPhone with no known country gets the EU app', IPHONE, '', false, EU_APP],
+  ['a Mac in Slovakia gets the Slovak page', MAC, 'SK', true, euAppIn('sk')],
+  ['a lower-case country code works on a computer too', MAC, 'de', true, euAppIn('de')],
+  ['a Mac in Canada gets the Canadian page of the US app', MAC, 'CA', true, usAppIn('ca')],
   ['a lower-case country code still counts as the US', IPHONE, 'us', true, US_APP],
   // Norway and Switzerland moved to the US app on 2026-12-10: outside the EU
   // Apple gives no real app IDs, so the EU app is not sold there.
   ['iPhone in Norway gets the US app', IPHONE, 'NO', true, US_APP],
   ['iPad in Switzerland gets the US app', IPAD, 'CH', true, US_APP],
-  ['a Mac in Switzerland gets the US app page', MAC, 'CH', true, US_APP],
+  ['a Mac in Switzerland gets the Swiss page of the US app', MAC, 'CH', true, usAppIn('ch')],
   ['Android in Norway still gets Google Play', ANDROID, 'NO', true, PLAY],
 ];
 
@@ -114,7 +124,7 @@ test('GET /app redirects a Slovak iPhone to the EU app and is never cached', asy
 test('GET /app sends a German computer to the App Store, not to the homepage', async () => {
   const res = await visit(onRequestGet, { userAgent: MAC, country: 'DE' });
   assert.equal(res.status, 302);
-  assert.equal(res.headers.get('location'), EU_APP);
+  assert.equal(res.headers.get('location'), euAppIn('de'));
 });
 
 test('GET /app gives a preview robot a page with our card instead of a redirect', async () => {
@@ -151,4 +161,72 @@ test('HEAD /app answers like GET, so link checkers do not see a dead link', asyn
   const res = await visit(onRequestHead, { userAgent: IPHONE, country: 'SK', method: 'HEAD' });
   assert.equal(res.status, 302);
   assert.equal(res.headers.get('location'), EU_APP);
+});
+
+// ---- The pages: App Store buttons and the iPhone banner (functions/_middleware.js)
+
+const PAGE = `<!doctype html><html lang="en"><head><title>x</title><!-- HREFLANG --></head><body>
+<a id="eu" href="${EU_APP}">App Store</a>
+<a id="us" href="${US_APP}">App Store</a>
+<a id="kids" href="https://apps.apple.com/app/id6829137355">Kids</a>
+<a id="de" href="https://apps.apple.com/de/app/id6754770126">App Store</a>
+</body></html>`;
+
+async function page(path, { userAgent = MAC, country = 'IT', body = PAGE } = {}) {
+  const headers = { 'user-agent': userAgent };
+  if (country) headers['cf-ipcountry'] = country;
+  const res = await onRequest({
+    request: new Request(`https://whitecatfamily.com${path}`, { headers }),
+    env: { ASSETS: { fetch: async () => new Response('') } },
+    next: async () => new Response(body, { headers: { 'content-type': 'text/html' } }),
+  });
+  return res.text();
+}
+const hrefOf = (html, id) => html.match(new RegExp(`id="${id}" href="([^"]+)"`))[1];
+const bannersIn = (html) => [...html.matchAll(/<meta name="apple-itunes-app" content="app-id=(\d+)">/g)].map((m) => m[1]);
+
+test('a button to a parent app carries the country of a computer visitor', async () => {
+  const html = await page('/en/', { userAgent: WINDOWS, country: 'IT' });
+  assert.equal(hrefOf(html, 'eu'), euAppIn('it'));
+  assert.equal(hrefOf(html, 'us'), usAppIn('us'));
+});
+
+test('on an iPhone the button stays without a country: the phone opens its own store', async () => {
+  const html = await page('/en/', { userAgent: IPHONE, country: 'IT' });
+  assert.equal(hrefOf(html, 'eu'), EU_APP);
+  assert.equal(hrefOf(html, 'us'), US_APP);
+});
+
+test('an American who opens the EU page on a Mac gets a page that exists', async () => {
+  assert.equal(hrefOf(await page('/en/', { country: 'US' }), 'eu'), euAppIn('ie'));
+});
+
+test('links that already have a country, and the Kids app, stay as written', async () => {
+  const html = await page('/en/', { country: 'IT' });
+  assert.equal(hrefOf(html, 'de'), euAppIn('de'));
+  assert.equal(hrefOf(html, 'kids'), 'https://apps.apple.com/app/id6829137355');
+});
+
+for (const [path, country, want] of [
+  ['/de/', 'DE', '6754770126'], ['/fr/', 'FR', '6754770126'], ['/en/', 'IT', '6754770126'],
+  ['/', 'US', '6834835936'], ['/de/', 'CH', '6834835936'], ['/guide', 'IT', '6754770126'],
+  ['/de/faq', 'DE', '6754770126'], ['/fr/guide.html', 'FR', '6754770126'],
+  ['/digital-heroin', 'IT', '6754770126'], ['/digital-heroin/19-mental-health', 'US', '6834835936'],
+]) {
+  test(`${path} offers a visitor from ${country} the app of their country in the iPhone banner`, async () => {
+    const html = await page(path, { userAgent: IPHONE, country });
+    assert.deepEqual(bannersIn(html), [want]);
+    assert.ok(html.indexOf('apple-itunes-app') < html.indexOf('</head>'));
+  });
+}
+
+for (const path of ['/privacy', '/de/agb', '/account-deletion', '/en/thank-you', '/doc']) {
+  test(`${path} has no banner: legal and order pages stay plain`, async () => {
+    assert.deepEqual(bannersIn(await page(path, { userAgent: IPHONE, country: 'IT' })), []);
+  });
+}
+
+test('a page with its own banner (the US homepage) does not get a second one', async () => {
+  const own = PAGE.replace('<title>', '<meta name="apple-itunes-app" content="app-id=6834835936"><title>');
+  assert.deepEqual(bannersIn(await page('/', { userAgent: IPHONE, country: 'US', body: own })), ['6834835936']);
 });
