@@ -35,3 +35,5 @@ jobs:
         run: npm run check:permanent
       - name: App link routing (/app sends each visitor to the right app)
         run: npm run test:app-link
+      - name: iPhone guides (language links, sitemap, titles that fit on Google)
+        run: npm run test:iphone-guides

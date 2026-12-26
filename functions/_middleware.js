@@ -116,6 +116,8 @@ const LEGAL_PAGE_GROUPS = [
   // so they must never point at each other as hreflang alternates.
   { 'en-US': '/faq' },
   { 'en-EU': '/en/faq', de: '/de/faq', fr: '/fr/faq', sk: '/sk/faq', pl: '/pl/faq' },
+  // iPhone guides for parents who search on Google. German and French only.
+  { de: '/de/kindersicherung-iphone', fr: '/fr/controle-parental-iphone' },
 ];
 
 function legalGroupFor(pathname) {

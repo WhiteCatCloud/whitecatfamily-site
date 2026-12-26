@@ -58,7 +58,7 @@ export function withStoreCountry(html, visitor) {
 // Safari's own app banner on an iPhone, for the app of the visitor's country.
 // On the pages that present the product (home, guide, FAQ, articles); legal
 // and order pages stay plain, and a page with its own banner keeps that one.
-const BANNER_PAGE = /^\/((en|de|fr|sk|pl)(\/(index|guide|faq)?)?|index|guide|faq|digital-heroin(\/.*)?)?(\.html)?$/;
+const BANNER_PAGE = /^\/((en|de|fr|sk|pl)(\/(index|guide|faq|kindersicherung-iphone|controle-parental-iphone)?)?|index|guide|faq|digital-heroin(\/.*)?)?(\.html)?$/;
 export function withAppBanner(html, { pathname, country, usAppLive }) {
   if (!BANNER_PAGE.test(pathname) || html.includes('name="apple-itunes-app"')) return html;
   const inUs = US_APP_COUNTRIES.has((country || '').toUpperCase());
