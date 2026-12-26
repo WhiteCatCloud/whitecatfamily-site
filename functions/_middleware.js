@@ -118,6 +118,7 @@ const LEGAL_PAGE_GROUPS = [
   { 'en-EU': '/en/faq', de: '/de/faq', fr: '/fr/faq', sk: '/sk/faq', pl: '/pl/faq' },
   // iPhone guides for parents who search on Google. German and French only.
   { de: '/de/kindersicherung-iphone', fr: '/fr/controle-parental-iphone' },
+  { de: '/de/kindersicherung-iphone-android', fr: '/fr/controle-parental-iphone-android' },
 ];
 
 function legalGroupFor(pathname) {
