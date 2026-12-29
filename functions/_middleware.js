@@ -234,19 +234,8 @@ function makeAbsolute(host, p) {
   return p ? `https://${host}${p}` : null;
 }
 
-// Amazon.de is the only Amazon storefront we have. There is no US listing and
-// there will not be one while the FCC import ban stands, so en-US never reaches
-// this (see ctaFor).
-//
-// The fallback is the product detail page (ASIN B0HJYRBGPW, live since 09-2026).
-// It used to be a brand SEARCH while the listing did not exist yet, but a search
-// lands buyers in a results list where other products and ads can rank above
-// ours. Never use a /stores/ path: it 404s unless a Brand Store is published.
-function amazonUrlFor(env) {
-  return env.WHITECAT_AMAZON_DE_URL || 'https://www.amazon.de/dp/B0HJYRBGPW';
-}
-
-// Direct checkout for buyers outside Germany (AT, CZ, PL, SK). Until the Stripe
+// Direct checkout, the only way to buy on the site: the Amazon.de buttons were
+// removed on 2026-12-29. Until the Stripe
 // payment link exists, degrade to email rather than to a dead link.
 //
 // Poland has its own link: a native PLN price (299 zł) that ships to Poland
@@ -282,12 +271,12 @@ function stripeUrlFor(env, url, locale, country) {
   return link.toString();
 }
 
-// Fills {{STRIPE_PRICE}} in the EN, FR and SK buy buttons. The PL partial
-// carries its own złoty price and the DE one points at Amazon.
+// Fills {{STRIPE_PRICE}} in the EN, DE, FR and SK buy buttons. The PL partial
+// carries its own złoty price.
 const PRICE_LABELS = {
-  SK: { sk: '59&nbsp;&euro;', fr: '59&nbsp;&euro;', en: '&euro;59' },
-  CZ: { sk: '1&nbsp;490&nbsp;K&#269;', fr: '1&nbsp;490&nbsp;CZK', en: 'CZK&nbsp;1,490' },
-  '': { sk: '69&nbsp;&euro;', fr: '69&nbsp;&euro;', en: '&euro;69' },
+  SK: { sk: '59&nbsp;&euro;', de: '59&nbsp;&euro;', fr: '59&nbsp;&euro;', en: '&euro;59' },
+  CZ: { sk: '1&nbsp;490&nbsp;K&#269;', de: '1.490&nbsp;K&#269;', fr: '1&nbsp;490&nbsp;CZK', en: 'CZK&nbsp;1,490' },
+  '': { sk: '69&nbsp;&euro;', de: '69&nbsp;&euro;', fr: '69&nbsp;&euro;', en: '&euro;69' },
 };
 
 function priceLabelFor(env, locale, country) {
@@ -497,7 +486,6 @@ export async function onRequest(context) {
     // Marker swaps — use replaceAll (markers may appear multiple times).
     html = html.replaceAll('<!-- FOOTER -->', partials[footerFor(locale)] || '');
     const cta = (partials[ctaFor(locale)] || '')
-      .replaceAll('{{AMAZON_URL}}', amazonUrlFor(env))
       .replaceAll('{{STRIPE_URL}}', stripeUrlFor(env, url, locale, country))
       .replaceAll('{{STRIPE_PRICE}}', priceLabelFor(env, locale, country))
       .replaceAll('{{STRIPE_VALUE}}', priceValueFor(env, locale, country)[0])
